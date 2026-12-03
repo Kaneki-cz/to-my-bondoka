@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hazelnut QR</title>
+<link href="https://fonts.googleapis.com/css2?family=Aref+Ruqaa:wght@700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;min-height:100vh;display:flex;flex-direction:column;align-items:center;gap:14px;padding:20px 16px;background:#2a0a12;color:#fff;font-family:sans-serif}
+canvas{width:min(480px,100%);height:auto;border-radius:16px}
+#out{font-size:14px;direction:ltr;white-space:pre}
+</style>
+</head>
+<body>
+<canvas id="c" width="1200" height="1400"></canvas>
+<div id="out"></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
+<script>
+const TARGET = new URLSearchParams(location.search).get('url') || 'https://kaneki-cz.github.io/to-my-bondoka/letter/';
+const CAPTION = 'امسحيني يا بندقتي';
+const BODY = new Path2D('M32 19C45 19 54 30 52 43C50 55 41 61 32 61C23 61 14 55 12 43C10 30 19 19 32 19Z');
+const CAP = new Path2D('M12 27C12 15 21 8 32 8C43 8 52 15 52 27C46 23 39 22 32 22C25 22 18 23 12 27Z');
+const probe = document.createElement('canvas').getContext('2d');
+const X0 = 4, Y0 = 0, SPAN = 60; // shape coords covered by the grid (x 4..64, y 0..60+)
+
+function region(c, r, G) {
+  const x = X0 + (c + .5) / G * SPAN, y = Y0 + (r + .5) / G * SPAN * 1.04;
+  // stem: short curved stroke on top
+  const sx = 32 + (8 - y) * .66;
+  if (y > 1 && y < 9 && Math.abs(x - sx) < 1.7) return 'stem';
+  if (probe.isPointInPath(CAP, x, y)) {
+    // thin gap under the cap so it reads as a separate piece
+    if (!probe.isPointInPath(CAP, x, y + SPAN / G * 1.1)) return 'gap';
+    return 'cap';
+  }
+  if (probe.isPointInPath(BODY, x, y)) return 'body';
+  return null;
+}
+
+function layout(n, qz) {
+  const q = n + qz * 2;
+  for (let G = q + 4; G < q * 4; G++) {
+    const c0 = Math.floor((G - q) / 2);
+    let best = null;
+    for (let r0 = 0; r0 + q <= G; r0++) {
+      let ok = true;
+      for (let i = 0; i < q && ok; i++)
+        for (const [c, r] of [[c0 + i, r0], [c0 + i, r0 + q - 1], [c0, r0 + i], [c0 + q - 1, r0 + i]])
+          if (region(c, r, G) !== 'body') { ok = false; break; }
+      if (ok) { best = r0; break; }
+    }
+    if (best !== null) {
+      // centre the square vertically within the rows that fit
+      let last = best; while (last + 1 + q <= G) { let ok = true;
+        for (let i = 0; i < q && ok; i++) for (const [c, r] of [[c0 + i, last + 1], [c0 + i, last + q], [c0, last + 1 + i], [c0 + q - 1, last + 1 + i]]) if (region(c, r, G) !== 'body') { ok = false; break; }
+        if (!ok) break; last++; }
+      return { G, c0, r0: Math.round((best + last) / 2), q };
+    }
+  }
+}
+
+function rng(seed) { let s = seed >>> 0 || 1; return () => (s = (s * 1664525 + 1013904223) >>> 0) / 4294967296; }
+
+async function render() {
+  const qr = qrcode(0, 'M'); qr.addData(TARGET); qr.make(); // nothing covers the code, so M is enough and keeps squares big
+  const n = qr.getModuleCount(), QZ = 1;
+  const { G, c0, r0, q } = layout(n, QZ);
+  const cv = document.getElementById('c'), g = cv.getContext('2d');
+  const S = 1200, cell = S * .84 / G, ox = (S - G * cell) / 2, oy = 50;
+  const rowsUsed = Math.ceil(G * 1.0);
+  cv.height = Math.ceil(oy + rowsUsed * cell + 210);
+  g.fillStyle = '#fffaf3'; g.fillRect(0, 0, S, cv.height);
+  const ink = { cap: '#3d2410', stem: '#3d2410', body: '#7a421d' };
+  const R = rng(2106);
+  const qx0 = c0 + QZ, qy0 = r0 + QZ;
+  for (let r = 0; r < rowsUsed; r++) for (let c = 0; c < G; c++) {
+    const reg = region(c, r, G); if (!reg || reg === 'gap') continue;
+    const inQuiet = c >= c0 && c < c0 + q && r >= r0 && r < r0 + q;
+    const inQR = c >= qx0 && c < qx0 + n && r >= qy0 && r < qy0 + n;
+    let on;
+    if (inQR) on = qr.isDark(r - qy0, c - qx0);
+    else if (inQuiet) on = false;
+    else on = reg === 'body' ? R() < .55 : true; // cap and stem solid
+    if (!on) continue;
+    g.fillStyle = ink[reg];
+    g.fillRect(ox + c * cell, oy + r * cell, cell + .6, cell + .6);
+  }
+  try { await document.fonts.load('700 90px "Aref Ruqaa"', CAPTION); } catch (e) {}
+  g.fillStyle = '#7a421d'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.font = '700 92px "Aref Ruqaa", serif';
+  g.direction = 'rtl';
+  // find the bottom of the drawn nut to place the caption under it
+  let bottom = 0; for (let r = rowsUsed - 1; r >= 0 && !bottom; r--) for (let c = 0; c < G; c++) if (region(c, r, G)) { bottom = r + 1; break; }
+  cv.height; g.fillText(CAPTION, S / 2, oy + bottom * cell + 100);
+  return { cv, n, G, q };
+}
+
+function test(cv) {
+  const results = [];
+  const tryAt = (w, rot = 0, blur = 0) => {
+    const h = Math.round(cv.height * w / cv.width);
+    const t = document.createElement('canvas'), tg = t.getContext('2d');
+    const diag = Math.ceil(Math.hypot(w, h)) + 40;
+    t.width = diag; t.height = diag; tg.fillStyle = '#fff'; tg.fillRect(0, 0, diag, diag);
+    tg.filter = blur ? `blur(${blur}px)` : 'none';
+    tg.translate(diag / 2, diag / 2); tg.rotate(rot * Math.PI / 180); tg.drawImage(cv, -w / 2, -h / 2, w, h);
+    const d = tg.getImageData(0, 0, diag, diag);
+    const res = jsQR(d.data, diag, diag);
+    results.push(`${w}px rot${rot} blur${blur}: ${res && res.data === TARGET ? 'OK' : 'FAIL'}`);
+    return res && res.data === TARGET;
+  };
+  let ok = 0, all = 0;
+  for (const w of [1200, 800, 500, 350, 260]) for (const rot of [0, 12, -20]) for (const blur of [0, 1]) { all++; if (tryAt(w, rot, blur)) ok++; }
+  return { ok, all, results };
+}
+
+render().then(({ cv, n, G, q }) => {
+  const t = test(cv);
+  window.__qr = { n, G, q, ok: t.ok, all: t.all };
+  document.getElementById('out').textContent = `${TARGET}\nmodules ${n}, grid ${G}\nscan tests ${t.ok}/${t.all}\n` + t.results.filter(x => x.includes('FAIL')).join('\n');
+});
+</script>
+</body>
+</html>
