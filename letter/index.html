@@ -44,6 +44,18 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 @keyframes drift{50%{transform:translateY(-14px) rotate(8deg)}}
 .page > *:not(.sky){position:relative;z-index:1}
 
+/* ---------- page 0: crack the hazelnut ---------- */
+.p0 h1{font-size:40px;color:#fff1e2;text-shadow:0 0 24px rgba(240,163,178,.45);line-height:1.3}
+.p0 .sub{font-size:18px;color:#ffd9c4;margin-top:4px;min-height:30px}
+.nutwrap{position:relative;width:min(62vw,240px);aspect-ratio:1;margin:26px 0 14px;cursor:pointer;touch-action:manipulation}
+.nutwrap svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;filter:drop-shadow(0 20px 30px rgba(0,0,0,.55))}
+.crack{fill:none;stroke:#2a1408;stroke-width:2.6;stroke-linecap:round;stroke-dasharray:200;stroke-dashoffset:200}
+.nut-glow{position:absolute;inset:20%;border-radius:50%;background:radial-gradient(closest-side,rgba(255,226,160,.95),rgba(255,190,110,.35),transparent);opacity:0;filter:blur(4px)}
+.taps{display:flex;gap:8px}
+.taps i{width:10px;height:10px;border-radius:50%;background:rgba(255,230,220,.25);transition:background .2s}
+.taps i.on{background:var(--gold)}
+body.print .p0{display:none}
+
 /* ---------- page 1: envelope ---------- */
 .p1 h1{font-size:46px;color:#fff1e2;text-shadow:0 0 24px rgba(240,163,178,.45);margin-top:2px;line-height:1.3}
 .env{
@@ -224,8 +236,34 @@ body.print .letter h2{font-size:26px}
 </svg>
 
 <main class="stage">
+  <!-- 0. crack the hazelnut -->
+  <section class="page p0 on" id="p0">
+    <div class="kicker">something's inside…</div>
+    <h1 class="ruqaa">اكسري البندقة</h1>
+    <p class="sub" id="hint0">اضغطي عليها… جامد شوية 😌</p>
+    <div class="nutwrap" id="nut" role="button" aria-label="اكسري البندقة">
+      <div class="nut-glow" id="nutGlow"></div>
+      <svg viewBox="0 0 64 64" id="nutsvg">
+        <g id="halfR">
+          <path d="M32 19C45 19 54 30 52 43C50 55 41 61 32 61Z" fill="#a0612f"/>
+          <path d="M32 8C43 8 52 15 52 27C46 23 39 22 32 22Z" fill="#5e3a1d"/>
+        </g>
+        <g id="halfL">
+          <path d="M32 19C19 19 10 30 12 43C14 55 23 61 32 61Z" fill="#94572a"/>
+          <path d="M22 34C21 42 24 50 30 55" fill="none" stroke="#d99a5f" stroke-width="2" stroke-linecap="round" opacity=".7"/>
+          <path d="M32 8C21 8 12 15 12 27C18 23 25 22 32 22Z" fill="#553419"/>
+          <path d="M32 8C32 5 34 3 36 2" fill="none" stroke="#5e3a1d" stroke-width="3" stroke-linecap="round"/>
+        </g>
+        <path class="crack" d="M32 22L30 30L34 36L31 44L33 52L32 61"/>
+        <path class="crack" d="M30 30L24 33M34 36L41 38"/>
+        <path class="crack" d="M31 44L23 47M33 52L40 54"/>
+      </svg>
+    </div>
+    <div class="taps" id="taps"></div>
+  </section>
+
   <!-- 1. envelope -->
-  <section class="page p1 on" id="p1">
+  <section class="page p1" id="p1">
     <div class="kicker">from me, to you</div>
     <h1 class="ruqaa">لـ بندقتي</h1>
     <div class="env" id="env">
@@ -332,7 +370,7 @@ if (PRINT) {
 }
 
 function run() {
-  const pages = $$('.page'), nav = $('#nav'), next = $('#next'), prev = $('#prev');
+  const pages = $$('.page:not(.p0)'), nav = $('#nav'), next = $('#next'), prev = $('#prev');
   const labels = ['اقري الجواب ←', 'وحاجة كمان ←', ''];
   pages.forEach(() => $('#dots').appendChild(document.createElement('i')));
   let cur = 0, busy = false, opened = false;
@@ -386,16 +424,44 @@ function run() {
   });
   addEventListener('keydown', e => { if (e.key === 'ArrowLeft') go(cur + 1); if (e.key === 'ArrowRight') go(cur - 1); });
 
-  // intro
-  gsap.from('.p1 .kicker', { opacity: 0, y: -10, duration: 1, delay: .2 });
-  gsap.from('.p1 h1', { opacity: 0, y: 16, filter: 'blur(8px)', duration: 1.2, delay: .35 });
-  gsap.from('#env', { y: -120, rotate: -8, opacity: 0, duration: 1.4, ease: 'back.out(1.2)', delay: .5 });
-  gsap.from('#hint', { opacity: 0, duration: 1, delay: 1.6 });
-  const bob = gsap.to('#seal', { scale: 1.06, duration: .9, repeat: -1, yoyo: true, ease: 'sine.inOut', delay: 2 });
+  // step 0: crack the hazelnut, the envelope comes out of it
+  const NEED = 6, tapHints = ['اضغطي عليها… جامد شوية 😌', 'كمان!', 'بدأت تتشرخ…', 'هتتكسر خلاص', 'قربتي 😂', 'آخر ضغطة!'];
+  let taps = 0, bob;
+  for (let i = 0; i < NEED; i++) $('#taps').appendChild(document.createElement('i'));
+  gsap.from('.p0 .kicker, .p0 h1, .p0 .sub', { opacity: 0, y: 14, stagger: .15, duration: 1, delay: .2 });
+  gsap.from('#nut', { scale: .4, opacity: 0, rotate: -30, duration: 1.2, ease: 'back.out(1.6)', delay: .5 });
+  const wobble = gsap.to('#nutsvg', { rotate: 4, duration: 1.4, repeat: -1, yoyo: true, ease: 'sine.inOut', transformOrigin: '50% 90%' });
+  $('#nut').addEventListener('pointerdown', () => {
+    if (taps >= NEED) return; taps++;
+    $$('#taps i').forEach((t, i) => t.classList.toggle('on', i < taps));
+    gsap.fromTo('#nutsvg', { scaleX: 1.12, scaleY: .86 }, { scaleX: 1, scaleY: 1, duration: .45, ease: 'elastic.out(1,.3)' });
+    gsap.fromTo('#nut', { x: -7 }, { x: 0, duration: .4, ease: 'elastic.out(1,.2)' });
+    $$('.crack').forEach((c, i) => { if (taps >= i * 2 + 1) gsap.to(c, { strokeDashoffset: 200 - Math.min(200, (taps - i * 2) * 70), duration: .3 }); });
+    if (taps < NEED) { $('#hint0').textContent = tapHints[taps]; return; }
+    wobble.kill();
+    $('#hint0').textContent = 'اتكسرت! 🌰';
+    const [x, y] = (r => [r.left + r.width / 2, r.top + r.height / 2])($('#nut').getBoundingClientRect());
+    gsap.timeline()
+      .to('.crack', { opacity: 0, duration: .1 })
+      .to('#nutGlow', { opacity: 1, scale: 1.6, duration: .5 }, 0)
+      .to('#halfR', { x: 22, y: 10, rotate: 35, opacity: 0, transformOrigin: '50% 100%', duration: 1, ease: 'power3.out' }, 0)
+      .to('#halfL', { x: -22, y: 10, rotate: -35, opacity: 0, transformOrigin: '50% 100%', duration: 1, ease: 'power3.out' }, 0)
+      .add(() => hearts(x, y, 20), .1)
+      .to('#p0', { opacity: 0, scale: 1.08, filter: 'blur(6px)', duration: .6, ease: 'power2.in' }, .9)
+      .add(() => { $('#p0').classList.remove('on'); $('#p1').classList.add('on'); envelopeIntro(); });
+  });
+
+  function envelopeIntro() {
+    gsap.from('.p1 .kicker', { opacity: 0, y: -10, duration: 1, delay: .1 });
+    gsap.from('.p1 h1', { opacity: 0, y: 16, filter: 'blur(8px)', duration: 1.2, delay: .25 });
+    gsap.from('#env', { y: 60, scale: .3, rotate: -10, opacity: 0, duration: 1.3, ease: 'back.out(1.4)' });
+    gsap.from('#hint', { opacity: 0, duration: 1, delay: 1.3 });
+    bob = gsap.to('#seal', { scale: 1.06, duration: .9, repeat: -1, yoyo: true, ease: 'sine.inOut', delay: 1.6 });
+  }
 
   // open the envelope
   $('#seal').addEventListener('click', () => {
-    if (opened) return; opened = true; bob.kill();
+    if (opened || !bob) return; opened = true; bob.kill();
     gsap.to('#hint', { opacity: 0, duration: .3 });
     const tl = gsap.timeline({ onComplete() { nav.classList.add('show'); updateNav(); } });
     tl.to('#seal', { scale: .9, duration: .12 })
