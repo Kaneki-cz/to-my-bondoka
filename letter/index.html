@@ -89,7 +89,6 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 /* the opened state, used for the PDF */
 .env.open .flap{transform:rotateX(180deg);z-index:0}
 .env.open .card{transform:translateY(-64%)}
-.env.open .polaroid{left:60%;top:38%;transform:rotate(9deg);z-index:7}
 .env.open .seal{display:none}
 
 /* ---------- page 2: letter ---------- */
@@ -192,7 +191,7 @@ body.print .page{
   padding:22px 16px 26px;
   background:radial-gradient(120% 80% at 50% 0%,#4f1222 0%,var(--bg1) 38%,var(--bg2) 100%);
 }
-body.print .nav,body.print .use,body.print .hint{display:none}
+body.print .nav,body.print .use,body.print .hint,body.print .page::after{display:none}
 body.print .show-me,body.print .pdf-only{display:block}
 body.print .st,body.print .deco,body.print .vinyl,body.print .hint{animation:none}
 body.print .letter{max-height:none;overflow:visible;padding:22px 20px 18px}
@@ -231,7 +230,6 @@ body.print .letter h2{font-size:26px}
     <h1 class="ruqaa">لـ بندقتي</h1>
     <div class="env" id="env">
       <div class="e-back"></div>
-      <div class="polaroid" id="pol"><img src="../photos/1.jpg" alt="إحنا"><span>us</span></div>
       <div class="card" id="card">
         <div class="c-date" data-today></div>
         <p>افتحيه على مهلك…<br>كل كلمة فيه بتاعتك.</p>
@@ -257,24 +255,14 @@ body.print .letter h2{font-size:26px}
       <p class="rv">من يوم ٢١/٦ وأنا كل يوم بلاقي فيكي حاجة جديدة تخليني أحبك أكتر. طيبتك اللي بتخليني عايز أبقى إنسان أحسن، وهزارك اللي بيصلّح أوحش يوم، وضحكتك اللي نازلة من الجنة، وعينيكي اللي لسه بتلمع زي النجوم كل ما تبصيلي.</p>
       <p class="rv">وعارفة؟ الزعل الكبير اللي عدّى علينا علّمني إن اللي بينا أقوى من أي خناقة. كان سهل نسيب بعض، بس إحنا اخترنا بعض. وأنا هفضل أختارك كل يوم، من غير ما أفكر.</p>
       <p class="rv">مش هعرف أوصفلك أنا محظوظ بيكي قد إيه، فخليني أقولها ببساطة: إنتي أحلى حاجة حصلتلي، وأحلى حاجة لسه هتحصل.</p>
+      <p class="rv">وأيًّا كان البعد اللي ممكن يحصل بينا، إنتي هتفضلي أحلى كنز ربنا بعتهولي في حياتي، ومش هبطل أحمده على الكنز ده أبدًا.</p>
       <p class="close rv">بحبك يا بندقتي… وهفضل.</p>
-      <p class="sig rv">جوزك إن شاء الله<br><span class="en">yours, always</span></p>
+      <p class="sig rv">جوزك يا رب<br><span class="en">yours, always</span></p>
       <svg class="nut-stamp" aria-hidden="true"><use href="#nut"/></svg>
     </article>
   </section>
 
-  <!-- 3. our song -->
-  <section class="page p3" id="p3">
-    <div class="kicker">our song</div>
-    <h2 class="ruqaa">أغنيتنا</h2>
-    <div class="vinyl"><div class="lbl"><img src="../photos/3.jpg" alt=""></div></div>
-    <div class="song-t" id="songT"></div>
-    <div class="song-a" id="songA"></div>
-    <a class="play" id="songL" target="_blank" rel="noopener">▶ اسمعيها</a>
-    <p class="soft">كل مرة أسمعها، بتيجي في بالي إنتي.</p>
-  </section>
-
-  <!-- 4. coupon -->
+  <!-- 3. coupon -->
   <section class="page p4" id="p4">
     <div class="kicker">one more thing</div>
     <div class="ticket" id="ticket">
@@ -302,10 +290,7 @@ body.print .letter h2{font-size:26px}
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
 <script>
-const CONFIG = {
-  since: '2026-06-21',
-  song: { title: 'تملّي معاك', artist: 'عمرو دياب', url: '' }, // leave url empty to open a YouTube search
-};
+const CONFIG = { since: '2026-06-21' };
 
 const PRINT = new URLSearchParams(location.search).has('print');
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
@@ -314,9 +299,6 @@ if (PRINT) document.body.classList.add('print');
 // text bits
 const today = new Date().toLocaleDateString('ar-EG', { day: 'numeric', month: 'long', year: 'numeric' });
 $$('[data-today]').forEach(e => e.textContent = today);
-$('#songT').textContent = CONFIG.song.title;
-$('#songA').textContent = CONFIG.song.artist;
-$('#songL').href = CONFIG.song.url || 'https://www.youtube.com/results?search_query=' + encodeURIComponent(CONFIG.song.title + ' ' + CONFIG.song.artist);
 const days = Math.floor((Date.now() - new Date(CONFIG.since + 'T00:00:00')) / 864e5);
 $('#days').textContent = days.toLocaleString('ar-EG');
 
@@ -351,7 +333,7 @@ if (PRINT) {
 
 function run() {
   const pages = $$('.page'), nav = $('#nav'), next = $('#next'), prev = $('#prev');
-  const labels = ['اقري الجواب ←', 'أغنيتنا ←', 'وحاجة كمان ←', ''];
+  const labels = ['اقري الجواب ←', 'وحاجة كمان ←', ''];
   pages.forEach(() => $('#dots').appendChild(document.createElement('i')));
   let cur = 0, busy = false, opened = false;
   const seen = new Set();
@@ -371,13 +353,9 @@ function run() {
       gsap.from('.nut-stamp', { scale: 2.4, opacity: 0, rotate: -40, duration: .5, ease: 'back.out(2)', delay: 4.6 });
     },
     2() {
-      gsap.from('.vinyl', { y: -60, scale: .7, opacity: 0, duration: 1, ease: 'back.out(1.4)' });
-      gsap.from('.p3 .song-t, .p3 .song-a, .p3 .play, .p3 .soft', { y: 20, opacity: 0, stagger: .12, duration: .6, delay: .4 });
-    },
-    3() {
       gsap.from('#ticket', { y: 50, rotate: 6, opacity: 0, duration: .9, ease: 'back.out(1.5)' });
       gsap.from('.p4 .use, .days, .final', { y: 20, opacity: 0, stagger: .15, duration: .6, delay: .4 });
-      if (!seen.has(3)) {
+      if (!seen.has(2)) {
         const o = { v: 0 };
         gsap.to(o, { v: days, duration: 2, delay: .6, ease: 'power2.out', onUpdate: () => $('#days').textContent = Math.round(o.v).toLocaleString('ar-EG') });
       }
@@ -427,10 +405,7 @@ function run() {
       .to('#flap', { rotateX: 180, duration: .9, ease: 'power2.inOut' }, '-=.55')
       .set('#flap', { zIndex: 0 }, '-=.45')
       .to('#card', { yPercent: -64, duration: 1.2, ease: 'power3.out' }, '-=.1')
-      .to('#pol', { top: '-62%', left: '52%', rotate: -5, duration: .8, ease: 'power2.out' }, '-=.7')
-      .set('#pol', { zIndex: 7 })
-      .to('#pol', { top: '38%', left: '60%', rotate: 9, duration: .8, ease: 'back.out(1.3)' })
-      .add(sparkle, '-=.3');
+      .add(sparkle, '-=.4');
   });
 
   // coupon
